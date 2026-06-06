@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#17233f" />
+  <title>AI 장단 탐정 v3</title>
+  <style>
+    :root {
+      --navy: #17233f;
+      --navy-2: #24365e;
+      --paper: #fffaf0;
+      --paper-2: #f4ead3;
+      --ink: #1f2937;
+      --gold: #e3ad36;
+      --gold-dark: #a86d07;
+      --blue: #315fce;
+      --green: #198754;
+      --red: #c43b3b;
+      --orange: #d97706;
+      --muted: #6b7280;
+      --line: rgba(31, 41, 55, 0.14);
+      --shadow: 0 18px 45px rgba(20, 30, 55, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 15%, rgba(227, 173, 54, 0.20), transparent 28%),
+        radial-gradient(circle at 90% 80%, rgba(49, 95, 206, 0.18), transparent 32%),
+        #edf1f7;
+      padding: 24px;
+    }
+
+    button, input { font: inherit; }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid rgba(23, 35, 63, 0.10);
+      border-radius: 28px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .topbar {
+      position: relative;
+      padding: 30px 34px 28px;
+      color: white;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.06), transparent 55%),
+        var(--navy);
+    }
+
+    .topbar::after {
+      content: "";
+      position: absolute;
+      right: -50px;
+      bottom: -90px;
+      width: 250px;
+      height: 250px;
+      border: 24px solid rgba(227, 173, 54, 0.12);
+      border-radius: 50%;
+    }
+
+    .brand {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 72px;
+      height: 72px;
+      flex: 0 0 72px;
+      border: 3px solid var(--gold);
+      border-radius: 50%;
+      background: rgba(255,255,255,0.09);
+      font-size: 38px;
+      transform: rotate(-8deg);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 44px);
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: rgba(255,255,255,0.78);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .content {
+      display: grid;
+      gap: 20px;
+      padding: 24px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255,255,255,0.74);
+      box-shadow: 0 8px 22px rgba(23,35,63,0.06);
+      padding: 22px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 16px;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 20px;
+    }
+
+    .mode-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mode-btn {
+      min-height: 88px;
+      padding: 14px 10px;
+      border: 2px solid transparent;
+      border-radius: 16px;
+      color: var(--ink);
+      background: #f1f3f7;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .mode-btn small {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .mode-btn.active {
+      border-color: var(--blue);
+      background: #eaf0ff;
+      color: #173f9d;
+      box-shadow: inset 0 0 0 1px rgba(49,95,206,0.14);
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 145px 1fr 72px;
+      align-items: center;
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .control-row label {
+      font-weight: 800;
+    }
+
+    .value-pill {
+      padding: 7px 8px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: white;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    .preview-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .secondary-btn,
+    .ghost-btn {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+    }
+
+    .secondary-btn {
+      border: none;
+      background: var(--navy-2);
+      color: white;
+    }
+
+    .ghost-btn {
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+    }
+
+    .notice {
+      margin-top: 13px;
+      padding: 12px 14px;
+      border-left: 5px solid var(--gold);
+      border-radius: 10px;
+      background: #fff6d9;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .main-panel {
+      text-align: center;
+      background:
+        linear-gradient(rgba(255,255,255,0.72), rgba(255,255,255,0.72)),
+        repeating-linear-gradient(0deg, transparent 0 31px, rgba(31,41,55,0.06) 31px 32px);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #e8edf5;
+      color: var(--navy);
+      font-weight: 900;
+    }
+
+    .status-badge.live {
+      background: #fff0d5;
+      color: #8b4b00;
+    }
+
+    .status-badge.recording {
+      background: #ffe5e5;
+      color: #a62424;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      50% { transform: scale(1.025); }
+    }
+
+    .count-display {
+      min-height: 96px;
+      margin: 14px auto 4px;
+      font-size: clamp(40px, 10vw, 76px);
+      line-height: 1.2;
+      font-weight: 1000;
+      letter-spacing: -0.05em;
+      color: var(--navy);
+    }
+
+    .instruction {
+      min-height: 52px;
+      margin: 0 auto 18px;
+      max-width: 720px;
+      color: #4b5563;
+      font-size: 17px;
+      line-height: 1.55;
+    }
+
+    .start-btn {
+      min-width: min(350px, 100%);
+      min-height: 64px;
+      padding: 14px 24px;
+      border: none;
+      border-radius: 18px;
+      color: white;
+      background: linear-gradient(135deg, #315fce, #2145a0);
+      box-shadow: 0 10px 22px rgba(49,95,206,0.28);
+      font-size: 21px;
+      font-weight: 1000;
+    }
+
+    .start-btn.stop {
+      background: linear-gradient(135deg, #b83232, #8e2424);
+      box-shadow: 0 10px 22px rgba(184,50,50,0.24);
+    }
+
+    .meter-wrap {
+      max-width: 620px;
+      margin: 18px auto 0;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .meter {
+      height: 13px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #dde2ea;
+    }
+
+    .meter > div {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #2a9d68, #e3ad36, #d74646);
+      transition: width 70ms linear;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      padding: 13px 8px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.8);
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 4px;
+      color: var(--navy);
+      font-size: 22px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .timeline-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .timeline-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(112px, 1fr));
+      gap: 10px;
+    }
+
+    .beat-group {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding: 13px 8px 8px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.78);
+    }
+
+    .beat-label {
+      position: absolute;
+      left: 8px;
+      top: 2px;
+      color: #8b93a2;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .slot {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 1;
+      margin-top: 7px;
+      border: 2px solid #cbd2dc;
+      border-radius: 50%;
+      background: #edf0f4;
+      color: transparent;
+      font-size: 12px;
+      font-weight: 1000;
+      transition: transform 100ms, background 100ms, border-color 100ms;
+    }
+
+    .slot.downbeat {
+      border-color: #8e9bb2;
+      background: #dfe5ee;
+    }
+
+    .slot.playhead {
+      transform: scale(1.16);
+      border-color: var(--gold-dark);
+      background: #ffe7a1;
+      box-shadow: 0 0 0 5px rgba(227,173,54,0.20);
+    }
+
+    .slot.detected {
+      border-color: var(--blue);
+      background: #dce7ff;
+      color: #173f9d;
+    }
+
+    .slot.match {
+      border-color: var(--green);
+      background: #d8f4e5;
+      color: #12653e;
+    }
+
+    .slot.missed {
+      border-color: var(--red);
+      background: #ffe0e0;
+      color: #9f2222;
+    }
+
+    .slot.extra {
+      border-color: var(--orange);
+      background: #ffedcf;
+      color: #9c4f00;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 13px;
+      color: #5c6471;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border: 2px solid;
+      border-radius: 50%;
+    }
+
+    .test-input {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .test-input.visible { display: block; }
+
+    .test-btn {
+      min-height: 48px;
+      padding: 10px 20px;
+      border: 2px dashed #7b879b;
+      border-radius: 14px;
+      background: white;
+      color: var(--navy);
+      font-weight: 900;
+    }
+
+    .result-card {
+      display: none;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid rgba(227,173,54,0.65);
+      background: linear-gradient(145deg, #fffdf7, #fff4cf);
+    }
+
+    .result-card.visible { display: block; }
+
+    .stamp {
+      position: absolute;
+      right: 24px;
+      top: 20px;
+      padding: 10px 16px;
+      border: 4px double var(--red);
+      border-radius: 8px;
+      color: var(--red);
+      font-weight: 1000;
+      transform: rotate(8deg);
+      opacity: 0.86;
+    }
+
+    .result-main {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .verdict {
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.72);
+      text-align: center;
+    }
+
+    .verdict-name {
+      margin: 8px 0;
+      color: var(--navy);
+      font-size: clamp(30px, 6vw, 52px);
+      font-weight: 1000;
+      letter-spacing: -0.05em;
+    }
+
+    .score {
+      font-size: clamp(26px, 5vw, 42px);
+      font-weight: 1000;
+      color: var(--gold-dark);
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.74);
+    }
+
+    .score-table th,
+    .score-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .score-table td:last-child {
+      text-align: right;
+      font-weight: 900;
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .detail-box {
+      padding: 13px 8px;
+      border-radius: 13px;
+      background: rgba(255,255,255,0.78);
+      text-align: center;
+    }
+
+    .detail-box strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 21px;
+      color: var(--navy);
+    }
+
+    .result-note {
+      margin: 15px 0 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(23,35,63,0.07);
+      line-height: 1.55;
+    }
+
+    .footer-note {
+      padding: 0 24px 24px;
+      color: #7a8493;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 12px; }
+      .settings-grid,
+      .result-main { grid-template-columns: 1fr; }
+      .timeline { grid-template-columns: repeat(4, minmax(94px, 1fr)); }
+      .details-grid,
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .stamp { position: static; display: inline-block; margin-bottom: 10px; }
+    }
+
+    @media (max-width: 560px) {
+      .topbar { padding: 24px 20px; }
+      .content { padding: 14px; }
+      .card { padding: 17px; }
+      .brand { align-items: flex-start; }
+      .logo { width: 56px; height: 56px; flex-basis: 56px; font-size: 29px; }
+      .mode-buttons { grid-template-columns: 1fr; }
+      .control-row {
+        grid-template-columns: 1fr 64px;
+        gap: 7px;
+      }
+      .control-row label { grid-column: 1 / -1; }
+      .timeline { grid-template-columns: repeat(2, minmax(110px, 1fr)); }
+      .start-btn { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🔎</div>
+        <div>
+          <h1>AI 장단 탐정 v3</h1>
+          <p class="subtitle">
+            3소박 메트로놈 위에서 박수로 장단을 연주하세요.<br />
+            첫 번째 박수가 감지된 큰 박부터 장단 수사가 시작됩니다.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="card">
+        <h2 class="card-title">🗂️ 수사 도구 설정</h2>
+        <div class="settings-grid">
+          <div>
+            <strong>메트로놈 소리 방식</strong>
+            <div class="mode-buttons" style="margin-top:10px">
+              <button class="mode-btn active" data-mode="all" type="button">
+                ♪ 3소박 모두 듣기
+                <small>땃-따-따 · 땃-따-따</small>
+              </button>
+              <button class="mode-btn" data-mode="beat" type="button">
+                ♩ 기준박만 듣기
+                <small>땃--- · 땃---</small>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="control-row">
+              <label for="tempo">빠르기</label>
+              <input id="tempo" type="range" min="45" max="160" value="84" step="1" />
+              <span class="value-pill"><span id="tempoValue">84</span> BPM</span>
+            </div>
+
+            <div class="control-row">
+              <label for="volume">메트로놈 음량</label>
+              <input id="volume" type="range" min="0.02" max="0.24" value="0.09" step="0.01" />
+              <span class="value-pill"><span id="volumeValue">9</span>%</span>
+            </div>
+
+            <div class="control-row">
+              <label for="sensitivity">마이크 민감도</label>
+              <input id="sensitivity" type="range" min="1" max="10" value="6" step="1" />
+              <span class="value-pill"><span id="sensitivityValue">6</span>단계</span>
+            </div>
+
+            <div class="preview-row">
+              <button id="previewBtn" class="secondary-btn" type="button">▶ 메트로놈 미리 듣기</button>
+              <span id="previewInfo" style="color:var(--muted);font-size:13px">설정한 박을 먼저 확인할 수 있습니다.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice">
+          🎧 메트로놈 소리가 마이크에 다시 들어가면 박수로 오인될 수 있습니다.
+          정확한 수사를 위해 이어폰 사용을 권장합니다.
+        </div>
+      </div>
+
+      <div class="card main-panel">
+        <div id="statusBadge" class="status-badge">🕵️ 수사 준비 중</div>
+        <div id="countDisplay" class="count-display">준비되었나요?</div>
+        <p id="instruction" class="instruction">
+          버튼을 누르면 주변 소음을 확인한 뒤 4박의 준비박이 들립니다.
+          준비박이 끝난 후, 원하는 큰 박에서 첫 박수를 치세요.
+        </p>
+
+        <button id="startBtn" class="start-btn" type="button">🎙️ 장단 수사 시작</button>
+
+        <div class="meter-wrap">
+          <div class="meter-labels">
+            <span>마이크 입력</span>
+            <span id="meterText">대기 중</span>
+          </div>
+          <div class="meter"><div id="meterBar"></div></div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>현재 빠르기</span><strong id="metricTempo">84</strong></div>
+          <div class="metric"><span>남은 큰 박</span><strong id="remainingBeats">-</strong></div>
+          <div class="metric"><span>발견한 박수</span><strong id="clapCount">0</strong></div>
+          <div class="metric"><span>수사 단계</span><strong id="phaseText">대기</strong></div>
+        </div>
+
+        <div id="testInput" class="test-input">
+          <button id="testClapBtn" class="test-btn" type="button">👏 테스트용 박수 입력</button>
+          <div style="margin-top:6px;color:var(--muted);font-size:12px">
+            교사용 검증 기능: 스페이스바를 눌러도 같은 방식으로 입력됩니다.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="timeline-header">
+          <div>
+            <h2 class="card-title" style="margin-bottom:5px">🧩 리듬 단서판</h2>
+            <p>큰 박 12개 × 각 3소박 = 총 36칸</p>
+          </div>
+          <div id="timelineCaption" style="font-weight:900;color:var(--navy)">첫 박수를 기다립니다.</div>
+        </div>
+        <div id="timeline" class="timeline" aria-label="36개 소박 타임라인"></div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="border-color:#315fce;background:#dce7ff"></span>감지한 박수</span>
+          <span class="legend-item"><span class="legend-dot" style="border-color:#198754;background:#d8f4e5"></span>정답과 일치</span>
+          <span class="legend-item"><span class="legend-dot" style="border-color:#c43b3b;background:#ffe0e0"></span>놓친 위치</span>
+          <span class="legend-item"><span class="legend-dot" style="border-color:#d97706;background:#ffedcf"></span>추가 박수</span>
+        </div>
+      </div>
+
+      <div id="resultCard" class="card result-card">
+        <div id="resultStamp" class="stamp">사건 해결!</div>
+        <h2 class="card-title">📁 장단 수사 결과</h2>
+
+        <div class="result-main">
+          <div class="verdict">
+            <div style="color:var(--muted);font-weight:800">가장 가까운 장단</div>
+            <div id="verdictName" class="verdict-name">-</div>
+            <div class="score">일치도 <span id="finalScore">0</span>%</div>
+          </div>
+
+          <table class="score-table">
+            <thead>
+              <tr><th>후보 장단</th><th>점수</th></tr>
+            </thead>
+            <tbody id="scoreBody"></tbody>
+          </table>
+        </div>
+
+        <div class="details-grid">
+          <div class="detail-box">패턴 점수<strong id="patternScore">0%</strong></div>
+          <div class="detail-box">박자 정확도<strong id="timingScore">0%</strong></div>
+          <div class="detail-box">놓친 박수<strong id="missedCount">0회</strong></div>
+          <div class="detail-box">추가 박수<strong id="extraCount">0회</strong></div>
+        </div>
+
+        <p id="resultNote" class="result-note">-</p>
+        <div style="margin-top:16px;text-align:center">
+          <button id="retryBtn" class="secondary-btn" type="button">🔄 사건 다시 수사하기</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      이 프로그램의 점수는 음향 AI 학습 모델이 아니라,
+      메트로놈의 3소박 격자와 세 장단의 기준 패턴을 비교하여 계산합니다.
+      마이크·스피커·교실 소음에 따라 감지 결과가 달라질 수 있습니다.
+    </footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+    const PATTERNS = {
+      semachi: {
+        name: "세마치장단",
+        cycleBeats: 3,
+        syllables: ["덩","○","○","덩","○","따","쿵","따","○"],
+        pattern: [1,0,0, 1,0,1, 1,1,0]
+      },
+      gutgeori: {
+        name: "굿거리장단",
+        cycleBeats: 4,
+        syllables: ["덩","○","기덕","쿵","더","러","쿵","○","기덕","쿵","더","러"],
+        pattern: [1,0,1, 1,1,1, 1,0,1, 1,1,1]
+      },
+      jajinmori: {
+        name: "자진모리장단",
+        cycleBeats: 4,
+        syllables: ["덩","○","○","덩","○","○","덩","○","따","쿵","따","○"],
+        pattern: [1,0,0, 1,0,0, 1,0,1, 1,1,0]
+      }
+    };
+
+    const TOTAL_BEATS = 12;
+    const SUBDIVISIONS_PER_BEAT = 3;
+    const TOTAL_SLOTS = TOTAL_BEATS * SUBDIVISIONS_PER_BEAT;
+    const COUNT_IN_BEATS = 4;
+    const MAX_WAIT_BEATS = 8;
+    const SCHEDULE_AHEAD = 0.12;
+    const SCHEDULER_INTERVAL_MS = 25;
+
+    const els = {
+      tempo: document.getElementById("tempo"),
+      tempoValue: document.getElementById("tempoValue"),
+      volume: document.getElementById("volume"),
+      volumeValue: document.getElementById("volumeValue"),
+      sensitivity: document.getElementById("sensitivity"),
+      sensitivityValue: document.getElementById("sensitivityValue"),
+      previewBtn: document.getElementById("previewBtn"),
+      previewInfo: document.getElementById("previewInfo"),
+      startBtn: document.getElementById("startBtn"),
+      statusBadge: document.getElementById("statusBadge"),
+      countDisplay: document.getElementById("countDisplay"),
+      instruction: document.getElementById("instruction"),
+      meterBar: document.getElementById("meterBar"),
+      meterText: document.getElementById("meterText"),
+      metricTempo: document.getElementById("metricTempo"),
+      remainingBeats: document.getElementById("remainingBeats"),
+      clapCount: document.getElementById("clapCount"),
+      phaseText: document.getElementById("phaseText"),
+      testInput: document.getElementById("testInput"),
+      testClapBtn: document.getElementById("testClapBtn"),
+      timeline: document.getElementById("timeline"),
+      timelineCaption: document.getElementById("timelineCaption"),
+      resultCard: document.getElementById("resultCard"),
+      resultStamp: document.getElementById("resultStamp"),
+      verdictName: document.getElementById("verdictName"),
+      finalScore: document.getElementById("finalScore"),
+      scoreBody: document.getElementById("scoreBody"),
+      patternScore: document.getElementById("patternScore"),
+      timingScore: document.getElementById("timingScore"),
+      missedCount: document.getElementById("missedCount"),
+      extraCount: document.getElementById("extraCount"),
+      resultNote: document.getElementById("resultNote"),
+      retryBtn: document.getElementById("retryBtn")
+    };
+
+    let selectedMode = "all";
+    let runState = "idle";
+    let audioCtx = null;
+    let micStream = null;
+    let analyser = null;
+    let micSource = null;
+    let timeData = null;
+    let freqData = null;
+    let detectAnimation = null;
+
+    let gridOrigin = 0;
+    let nextSubdivisionNumber = 0;
+    let nextSubdivisionTime = 0;
+    let schedulerTimer = null;
+    let uiTimers = [];
+    let waitDeadlineTimer = null;
+    let finishTimer = null;
+
+    let analysisStartTime = null;
+    let analysisStartSubdivision = null;
+    let clapEvents = [];
+    let slotEvents = Array.from({ length: TOTAL_SLOTS }, () => []);
+    let offGridEvents = [];
+    let duplicateCount = 0;
+    let lastClapTime = -Infinity;
+    let lastFeatureRms = 0;
+
+    let baseline = {
+      rms: 0.008,
+      peak: 0.03,
+      high: 4
+    };
+
+    let previewCtx = null;
+    let previewTimer = null;
+    let previewNextTime = 0;
+    let previewSubIndex = 0;
+
+    function getBpm() {
+      return Number(els.tempo.value);
+    }
+
+    function getBeatDuration() {
+      return 60 / getBpm();
+    }
+
+    function getSubdivisionDuration() {
+      return getBeatDuration() / SUBDIVISIONS_PER_BEAT;
+    }
+
+    function getMetronomeVolume() {
+      return Number(els.volume.value);
+    }
+
+    function getSensitivityFactor() {
+      return 0.72 + Number(els.sensitivity.value) * 0.10;
+    }
+
+    function setStatus(kind, text) {
+      els.statusBadge.className = "status-badge";
+      if (kind) els.statusBadge.classList.add(kind);
+      els.statusBadge.textContent = text;
+    }
+
+    function setPhase(text) {
+      els.phaseText.textContent = text;
+    }
+
+    function setSettingsDisabled(disabled) {
+      els.tempo.disabled = disabled;
+      els.volume.disabled = disabled;
+      els.previewBtn.disabled = disabled;
+      document.querySelectorAll(".mode-btn").forEach(button => {
+        button.disabled = disabled;
+      });
+      // 마이크 민감도는 현장에서 바로 조절할 수 있도록 실행 중에도 열어 둔다.
+      els.sensitivity.disabled = false;
+    }
+
+    function buildTimeline() {
+      els.timeline.innerHTML = "";
+      for (let beat = 0; beat < TOTAL_BEATS; beat++) {
+        const group = document.createElement("div");
+        group.className = "beat-group";
+        group.innerHTML = `<span class="beat-label">${beat + 1}박</span>`;
+
+        for (let sub = 0; sub < SUBDIVISIONS_PER_BEAT; sub++) {
+          const index = beat * SUBDIVISIONS_PER_BEAT + sub;
+          const slot = document.createElement("div");
+          slot.className = "slot" + (sub === 0 ? " downbeat" : "");
+          slot.dataset.index = String(index);
+          slot.setAttribute("aria-label", `${beat + 1}번째 큰 박 ${sub + 1}번째 소박`);
+          group.appendChild(slot);
+        }
+        els.timeline.appendChild(group);
+      }
+    }
+
+    function getSlotElement(index) {
+      return els.timeline.querySelector(`.slot[data-index="${index}"]`);
+    }
+
+    function clearTimeline() {
+      for (let i = 0; i < TOTAL_SLOTS; i++) {
+        const slot = getSlotElement(i);
+        slot.className = "slot" + (i % 3 === 0 ? " downbeat" : "");
+        slot.textContent = "";
+      }
+    }
+
+    function setPlayhead(index) {
+      els.timeline.querySelectorAll(".slot.playhead").forEach(el => el.classList.remove("playhead"));
+      if (index >= 0 && index < TOTAL_SLOTS) {
+        getSlotElement(index).classList.add("playhead");
+      }
+    }
+
+    function markDetected(index) {
+      if (index < 0 || index >= TOTAL_SLOTS) return;
+      const slot = getSlotElement(index);
+      slot.classList.add("detected");
+      slot.textContent = "👏";
+    }
+
+    function scheduleUiAt(audioTime, callback) {
+      if (!audioCtx) return;
+      const delay = Math.max(0, (audioTime - audioCtx.currentTime) * 1000);
+      const timer = window.setTimeout(callback, delay);
+      uiTimers.push(timer);
+    }
+
+    function clearUiTimers() {
+      uiTimers.forEach(clearTimeout);
+      uiTimers = [];
+    }
+
+    function scheduleClick(ctx, when, strong, volume) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(strong ? 760 : 510, when);
+
+      const level = strong ? volume : volume * 0.48;
+      gain.gain.setValueAtTime(0.0001, when);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), when + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + (strong ? 0.055 : 0.038));
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(when);
+      osc.stop(when + 0.07);
+    }
+
+    function metronomeScheduler() {
+      if (!audioCtx || !["countin", "waiting", "recording"].includes(runState)) return;
+
+      const subDuration = getSubdivisionDuration();
+      while (nextSubdivisionTime < audioCtx.currentTime + SCHEDULE_AHEAD) {
+        const isBeatStart = nextSubdivisionNumber % 3 === 0;
+        const shouldSound = selectedMode === "all" || isBeatStart;
+
+        if (shouldSound) {
+          scheduleClick(audioCtx, nextSubdivisionTime, isBeatStart, getMetronomeVolume());
+        }
+
+        const absoluteSubNumber = nextSubdivisionNumber;
+        const eventTime = nextSubdivisionTime;
+
+        scheduleUiAt(eventTime, () => {
+          if (runState === "recording" && analysisStartSubdivision !== null) {
+            const relative = absoluteSubNumber - analysisStartSubdivision;
+            setPlayhead(relative);
+            if (relative >= 0 && relative < TOTAL_SLOTS && relative % 3 === 0) {
+              const remaining = Math.max(0, TOTAL_BEATS - Math.floor(relative / 3));
+              els.remainingBeats.textContent = String(remaining);
+            }
+          }
+        });
+
+        nextSubdivisionNumber += 1;
+        nextSubdivisionTime += subDuration;
+      }
+    }
+
+    function stopMetronomeScheduler() {
+      if (schedulerTimer) {
+        clearInterval(schedulerTimer);
+        schedulerTimer = null;
+      }
+    }
+
+    function median(values) {
+      if (!values.length) return 0;
+      const sorted = [...values].sort((a, b) => a - b);
+      const middle = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    }
+
+    function measureFeatures() {
+      analyser.getFloatTimeDomainData(timeData);
+      analyser.getByteFrequencyData(freqData);
+
+      let squareSum = 0;
+      let peak = 0;
+      for (let i = 0; i < timeData.length; i++) {
+        const value = Math.abs(timeData[i]);
+        squareSum += value * value;
+        if (value > peak) peak = value;
+      }
+      const rms = Math.sqrt(squareSum / timeData.length);
+
+      const nyquist = audioCtx.sampleRate / 2;
+      const startBin = Math.max(0, Math.floor((2000 / nyquist) * freqData.length));
+      const endBin = Math.min(freqData.length - 1, Math.ceil((8500 / nyquist) * freqData.length));
+      let highSum = 0;
+      let highCount = 0;
+      for (let i = startBin; i <= endBin; i++) {
+        highSum += freqData[i];
+        highCount += 1;
+      }
+      const high = highCount ? highSum / highCount : 0;
+
+      return { rms, peak, high };
+    }
+
+    async function calibrateNoise(durationMs = 1200) {
+      const rmsValues = [];
+      const peakValues = [];
+      const highValues = [];
+      const started = performance.now();
+
+      return new Promise(resolve => {
+        function sample() {
+          if (!analyser || runState !== "calibrating") {
+            resolve();
+            return;
+          }
+
+          const features = measureFeatures();
+          rmsValues.push(features.rms);
+          peakValues.push(features.peak);
+          highValues.push(features.high);
+
+          const percent = Math.min(100, Math.round(((performance.now() - started) / durationMs) * 100));
+          els.meterBar.style.width = `${Math.max(3, percent)}%`;
+          els.meterText.textContent = `주변 소음 측정 ${percent}%`;
+
+          if (performance.now() - started >= durationMs) {
+            baseline = {
+              rms: Math.max(0.0025, median(rmsValues)),
+              peak: Math.max(0.01, median(peakValues)),
+              high: Math.max(1.5, median(highValues))
+            };
+            resolve();
+            return;
+          }
+          requestAnimationFrame(sample);
+        }
+        sample();
+      });
+    }
+
+    function isClap(features) {
+      const sensitivity = getSensitivityFactor();
+      const rmsThreshold = Math.max(0.018, baseline.rms * 2.8) / sensitivity;
+      const peakThreshold = Math.max(0.13, baseline.peak * 2.0) / sensitivity;
+      const highThreshold = Math.max(7.5, baseline.high * 2.35) / sensitivity;
+      const transientRatio = features.rms / Math.max(0.005, lastFeatureRms);
+
+      return (
+        features.rms > rmsThreshold &&
+        features.peak > peakThreshold &&
+        features.high > highThreshold &&
+        transientRatio > 1.14
+      );
+    }
+
+    function detectionLoop() {
+      if (!analyser || ["idle", "finished", "error"].includes(runState)) return;
+
+      const features = measureFeatures();
+      const meterPercent = Math.min(100, Math.max(0, features.peak * 170));
+      els.meterBar.style.width = `${meterPercent}%`;
+      els.meterText.textContent = features.peak > 0.12 ? "소리 감지" : "듣는 중";
+
+      const now = audioCtx.currentTime;
+      const refractory = Math.max(0.085, getSubdivisionDuration() * 0.28);
+
+      if (
+        ["waiting", "recording"].includes(runState) &&
+        now - lastClapTime > refractory &&
+        isClap(features)
+      ) {
+        lastClapTime = now;
+        registerClap(now, "mic", features.peak);
+      }
+
+      lastFeatureRms = lastFeatureRms * 0.80 + features.rms * 0.20;
+      detectAnimation = requestAnimationFrame(detectionLoop);
+    }
+
+    function startDetectionLoop() {
+      if (detectAnimation) cancelAnimationFrame(detectAnimation);
+      detectAnimation = requestAnimationFrame(detectionLoop);
+    }
+
+    function stopDetectionLoop() {
+      if (detectAnimation) {
+        cancelAnimationFrame(detectAnimation);
+        detectAnimation = null;
+      }
+    }
+
+    function registerClap(time, source = "manual", strength = 1) {
+      if (!["waiting", "recording"].includes(runState) || !audioCtx) return;
+
+      if (runState === "waiting") {
+        const beatDuration = getBeatDuration();
+
+        // 핵심: 첫 박수는 가장 가까운 '큰 박'에 맞추고,
+        // 그 큰 박을 장단 패턴의 1박(첫 덩)으로 삼는다.
+        const nearestBeat = Math.round((time - gridOrigin) / beatDuration);
+        analysisStartSubdivision = nearestBeat * SUBDIVISIONS_PER_BEAT;
+        analysisStartTime = gridOrigin + nearestBeat * beatDuration;
+
+        runState = "recording";
+        clearTimeout(waitDeadlineTimer);
+        waitDeadlineTimer = null;
+
+        setStatus("recording", "🔴 리듬 단서 수집 중");
+        setPhase("기록");
+        els.countDisplay.textContent = "수사 시작!";
+        els.instruction.textContent = "첫 박수를 1박으로 잡았습니다. 같은 장단을 계속 반복해 주세요.";
+        els.timelineCaption.textContent = "첫 박수부터 큰 박 12개를 기록합니다.";
+        els.remainingBeats.textContent = String(TOTAL_BEATS);
+
+        const finishDelay = Math.max(0, (analysisStartTime + TOTAL_SLOTS * getSubdivisionDuration() - audioCtx.currentTime) * 1000);
+        finishTimer = window.setTimeout(finishRecording, finishDelay);
+
+        addClapToAnalysis(time, source, strength, true);
+        return;
+      }
+
+      addClapToAnalysis(time, source, strength, false);
+    }
+
+    function addClapToAnalysis(time, source, strength, forceFirstSlot) {
+      const subDuration = getSubdivisionDuration();
+      const tolerance = subDuration * 0.42;
+
+      let slotIndex;
+      let expectedTime;
+      let error;
+
+      if (forceFirstSlot) {
+        slotIndex = 0;
+        expectedTime = analysisStartTime;
+        error = time - expectedTime;
+      } else {
+        const rawPosition = (time - analysisStartTime) / subDuration;
+        slotIndex = Math.round(rawPosition);
+        expectedTime = analysisStartTime + slotIndex * subDuration;
+        error = time - expectedTime;
+      }
+
+      const event = { time, source, strength, slotIndex, error, tolerance };
+      clapEvents.push(event);
+      els.clapCount.textContent = String(clapEvents.length);
+
+      if (slotIndex < 0 || slotIndex >= TOTAL_SLOTS) {
+        offGridEvents.push(event);
+        return;
+      }
+
+      if (Math.abs(error) > tolerance) {
+        offGridEvents.push(event);
+        return;
+      }
+
+      if (slotEvents[slotIndex].length > 0) {
+        duplicateCount += 1;
+      }
+
+      slotEvents[slotIndex].push(event);
+      markDetected(slotIndex);
+    }
+
+    function repeatPattern(pattern, length) {
+      return Array.from({ length }, (_, index) => pattern[index % pattern.length]);
+    }
+
+    function evaluatePattern(key, actualHits) {
+      const data = PATTERNS[key];
+      const expected = repeatPattern(data.pattern, TOTAL_SLOTS);
+
+      let tp = 0;
+      let fp = 0;
+      let fn = 0;
+      const matchedErrors = [];
+
+      for (let i = 0; i < TOTAL_SLOTS; i++) {
+        const expectedHit = expected[i] === 1;
+        const actualHit = actualHits[i] === 1;
+
+        if (expectedHit && actualHit) {
+          tp += 1;
+          const bestEvent = slotEvents[i]
+            .slice()
+            .sort((a, b) => Math.abs(a.error) - Math.abs(b.error))[0];
+          if (bestEvent) matchedErrors.push(Math.abs(bestEvent.error));
+        } else if (!expectedHit && actualHit) {
+          fp += 1;
+        } else if (expectedHit && !actualHit) {
+          fn += 1;
+        }
+      }
+
+      fp += duplicateCount + offGridEvents.length;
+
+      const denominator = 2 * tp + fp + fn;
+      const patternScore = denominator ? (2 * tp / denominator) * 100 : 0;
+
+      const tolerance = getSubdivisionDuration() * 0.42;
+      let timingScore = 0;
+      if (matchedErrors.length) {
+        timingScore = matchedErrors
+          .map(error => Math.max(0, 1 - error / tolerance))
+          .reduce((sum, value) => sum + value, 0) / matchedErrors.length * 100;
+      }
+
+      const finalScore = patternScore * 0.75 + timingScore * 0.25;
+      const avgError = matchedErrors.length
+        ? matchedErrors.reduce((sum, value) => sum + value, 0) / matchedErrors.length
+        : 0;
+
+      return {
+        key,
+        name: data.name,
+        expected,
+        tp,
+        fp,
+        fn,
+        patternScore,
+        timingScore,
+        finalScore,
+        avgError
+      };
+    }
+
+    function finishRecording() {
+      if (runState !== "recording") return;
+
+      runState = "finished";
+      setPlayhead(-1);
+      stopMetronomeScheduler();
+      stopDetectionLoop();
+      clearUiTimers();
+
+      if (micStream) {
+        micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+      }
+
+      setSettingsDisabled(false);
+      els.startBtn.disabled = false;
+      els.startBtn.classList.remove("stop");
+      els.startBtn.textContent = "🎙️ 장단 수사 시작";
+      els.testInput.classList.remove("visible");
+      els.remainingBeats.textContent = "0";
+      setPhase("완료");
+      setStatus("", "✅ 장단 수사 완료");
+      els.countDisplay.textContent = "단서 분석 완료";
+      els.instruction.textContent = "세 장단의 반복 패턴과 박수 위치를 비교했습니다.";
+      els.timelineCaption.textContent = "가장 높은 점수를 받은 장단의 기준 패턴입니다.";
+      els.meterText.textContent = "분석 완료";
+
+      analyzeResults();
+
+      if (audioCtx && audioCtx.state !== "closed") {
+        const ctxToClose = audioCtx;
+        window.setTimeout(() => {
+          ctxToClose.close().catch(() => {});
+        }, 180);
+      }
+    }
+
+    function analyzeResults() {
+      const actualHits = slotEvents.map(events => events.length > 0 ? 1 : 0);
+      const results = Object.keys(PATTERNS)
+        .map(key => evaluatePattern(key, actualHits))
+        .sort((a, b) => b.finalScore - a.finalScore);
+
+      const best = results[0];
+      const second = results[1];
+      const rounded = Math.round(best.finalScore);
+      const scoreGap = best.finalScore - second.finalScore;
+      const enoughClaps = clapEvents.length >= 4;
+      const confident = enoughClaps && rounded >= 55 && scoreGap >= 6;
+
+      els.resultCard.classList.add("visible");
+      els.resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      els.scoreBody.innerHTML = "";
+
+      results.forEach(result => {
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>${result.name}</td><td>${Math.round(result.finalScore)}%</td>`;
+        els.scoreBody.appendChild(row);
+      });
+
+      if (!enoughClaps) {
+        els.verdictName.textContent = "판별 어려움";
+        els.resultStamp.textContent = "단서 부족";
+        els.finalScore.textContent = String(rounded);
+        els.resultNote.textContent = "감지된 박수가 너무 적습니다. 마이크 민감도와 주변 소음을 확인한 뒤 다시 연주해 주세요.";
+      } else if (rounded < 55) {
+        els.verdictName.textContent = "판별 어려움";
+        els.resultStamp.textContent = "추가 수사";
+        els.finalScore.textContent = String(rounded);
+        els.resultNote.textContent = "세 장단 중 어느 하나와도 충분히 일치하지 않았습니다. 메트로놈의 3소박을 들으며 다시 연주해 보세요.";
+      } else if (scoreGap < 6) {
+        els.verdictName.textContent = best.name;
+        els.resultStamp.textContent = "재확인 필요";
+        els.finalScore.textContent = String(rounded);
+        els.resultNote.textContent = `${best.name}이 가장 높았지만, 2위 장단과의 차이가 ${scoreGap.toFixed(1)}점으로 작습니다. 한 번 더 연주해 확인하는 것이 좋습니다.`;
+      } else {
+        els.verdictName.textContent = best.name;
+        els.resultStamp.textContent = confident ? "사건 해결!" : "추가 수사";
+        els.finalScore.textContent = String(rounded);
+        els.resultNote.textContent =
+          `${best.name}의 반복 패턴과 가장 가깝습니다. ` +
+          `맞게 친 위치 ${best.tp}개, 놓친 위치 ${best.fn}개, 추가 입력 ${best.fp}개가 확인되었습니다. ` +
+          `평균 박자 오차는 ${(best.avgError * 1000).toFixed(0)}ms입니다.`;
+      }
+
+      els.patternScore.textContent = `${Math.round(best.patternScore)}%`;
+      els.timingScore.textContent = `${Math.round(best.timingScore)}%`;
+      els.missedCount.textContent = `${best.fn}회`;
+      els.extraCount.textContent = `${best.fp}회`;
+
+      paintResultTimeline(best, actualHits);
+    }
+
+    function paintResultTimeline(best, actualHits) {
+      clearTimeline();
+
+      for (let i = 0; i < TOTAL_SLOTS; i++) {
+        const slot = getSlotElement(i);
+        const expectedHit = best.expected[i] === 1;
+        const actualHit = actualHits[i] === 1;
+
+        if (expectedHit && actualHit) {
+          slot.classList.add("match");
+          slot.textContent = "✓";
+        } else if (expectedHit && !actualHit) {
+          slot.classList.add("missed");
+          slot.textContent = "!";
+        } else if (!expectedHit && actualHit) {
+          slot.classList.add("extra");
+          slot.textContent = "+";
+        }
+      }
+    }
+
+    async function startRun() {
+      if (!AudioContextClass) {
+        showError("이 브라우저는 Web Audio API를 지원하지 않습니다. 최신 Chrome, Edge 또는 Safari를 사용해 주세요.");
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError("마이크 기능을 사용할 수 없습니다. HTTPS로 배포된 주소에서 열었는지 확인해 주세요.");
+        return;
+      }
+
+      stopPreview();
+      cleanupRun(false);
+      resetRunData();
+      setSettingsDisabled(true);
+
+      els.startBtn.disabled = true;
+      els.resultCard.classList.remove("visible");
+      els.testInput.classList.remove("visible");
+      setStatus("live", "🎧 주변 소음 확인 중");
+      setPhase("소음 측정");
+      els.countDisplay.textContent = "잠시 조용히!";
+      els.instruction.textContent = "마이크 환경을 확인하고 있습니다. 약 1초 동안 박수를 치지 말아 주세요.";
+      els.timelineCaption.textContent = "아직 기록을 시작하지 않았습니다.";
+      els.meterBar.style.width = "3%";
+
+      try {
+        audioCtx = new AudioContextClass();
+        await audioCtx.resume();
+
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: false,
+            autoGainControl: false,
+            channelCount: 1
+          }
+        });
+
+        micSource = audioCtx.createMediaStreamSource(micStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.08;
+        micSource.connect(analyser);
+
+        timeData = new Float32Array(analyser.fftSize);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+
+        runState = "calibrating";
+        await calibrateNoise();
+
+        if (runState !== "calibrating") return;
+
+        beginCountIn();
+      } catch (error) {
+        console.error(error);
+        showError(
+          "마이크를 시작하지 못했습니다. 브라우저의 마이크 권한을 허용하고, GitHub Pages처럼 HTTPS 주소에서 다시 실행해 주세요."
+        );
+      }
+    }
+
+    function beginCountIn() {
+      runState = "countin";
+      setStatus("live", "⏱️ 준비박 듣는 중");
+      setPhase("준비박");
+      els.instruction.textContent = "4박의 준비박을 듣습니다. 준비박 이후에는 바로 시작하지 않아도 됩니다.";
+      els.startBtn.disabled = false;
+      els.startBtn.classList.add("stop");
+      els.startBtn.textContent = "■ 수사 중지";
+      els.testInput.classList.add("visible");
+
+      gridOrigin = audioCtx.currentTime + 0.18;
+      nextSubdivisionNumber = 0;
+      nextSubdivisionTime = gridOrigin;
+
+      const beatDuration = getBeatDuration();
+
+      for (let i = 0; i < COUNT_IN_BEATS; i++) {
+        scheduleUiAt(gridOrigin + i * beatDuration, () => {
+          els.countDisplay.textContent = String(COUNT_IN_BEATS - i);
+        });
+      }
+
+      const waitingTime = gridOrigin + COUNT_IN_BEATS * beatDuration;
+      scheduleUiAt(waitingTime, () => {
+        if (runState !== "countin") return;
+        runState = "waiting";
+        setStatus("live", "🔎 첫 박수를 기다리는 중");
+        setPhase("진입 대기");
+        els.countDisplay.textContent = "원하는 박에서 시작!";
+        els.instruction.textContent =
+          "메트로놈을 들으며 준비하세요. 어느 큰 박에서든 첫 박수를 치면, 그 순간을 장단의 1박으로 잡습니다.";
+        els.timelineCaption.textContent = "첫 번째 박수가 장단의 시작점이 됩니다.";
+        els.remainingBeats.textContent = String(TOTAL_BEATS);
+
+        waitDeadlineTimer = window.setTimeout(() => {
+          if (runState === "waiting") {
+            showError("첫 박수를 찾지 못했습니다. 마이크 민감도를 높이거나 주변 소음을 확인한 뒤 다시 시작해 주세요.");
+          }
+        }, MAX_WAIT_BEATS * beatDuration * 1000);
+      });
+
+      schedulerTimer = window.setInterval(metronomeScheduler, SCHEDULER_INTERVAL_MS);
+      metronomeScheduler();
+      startDetectionLoop();
+    }
+
+    function showError(message) {
+      runState = "error";
+      stopMetronomeScheduler();
+      stopDetectionLoop();
+      clearUiTimers();
+      clearTimeout(waitDeadlineTimer);
+      clearTimeout(finishTimer);
+
+      if (micStream) {
+        micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+      }
+      if (audioCtx && audioCtx.state !== "closed") {
+        audioCtx.close().catch(() => {});
+      }
+
+      setSettingsDisabled(false);
+      setStatus("", "⚠️ 수사 중단");
+      setPhase("오류");
+      els.countDisplay.textContent = "확인이 필요해요";
+      els.instruction.textContent = message;
+      els.startBtn.disabled = false;
+      els.startBtn.classList.remove("stop");
+      els.startBtn.textContent = "🎙️ 다시 시작";
+      els.testInput.classList.remove("visible");
+      els.meterText.textContent = "중단됨";
+    }
+
+    function resetRunData() {
+      runState = "idle";
+      analysisStartTime = null;
+      analysisStartSubdivision = null;
+      clapEvents = [];
+      slotEvents = Array.from({ length: TOTAL_SLOTS }, () => []);
+      offGridEvents = [];
+      duplicateCount = 0;
+      lastClapTime = -Infinity;
+      lastFeatureRms = 0;
+
+      clearTimeline();
+      els.clapCount.textContent = "0";
+      els.remainingBeats.textContent = "-";
+      els.metricTempo.textContent = String(getBpm());
+      els.meterBar.style.width = "0%";
+      els.meterText.textContent = "대기 중";
+    }
+
+    function cleanupRun(resetUi = true) {
+      stopMetronomeScheduler();
+      stopDetectionLoop();
+      clearUiTimers();
+      clearTimeout(waitDeadlineTimer);
+      clearTimeout(finishTimer);
+      waitDeadlineTimer = null;
+      finishTimer = null;
+
+      if (micStream) {
+        micStream.getTracks().forEach(track => track.stop());
+        micStream = null;
+      }
+
+      if (audioCtx && audioCtx.state !== "closed") {
+        audioCtx.close().catch(() => {});
+      }
+      audioCtx = null;
+      analyser = null;
+      micSource = null;
+
+      if (resetUi) {
+        runState = "idle";
+        setSettingsDisabled(false);
+        setStatus("", "🕵️ 수사 준비 중");
+        setPhase("대기");
+        els.countDisplay.textContent = "준비되었나요?";
+        els.instruction.textContent =
+          "버튼을 누르면 주변 소음을 확인한 뒤 4박의 준비박이 들립니다. 준비박이 끝난 후, 원하는 큰 박에서 첫 박수를 치세요.";
+        els.startBtn.disabled = false;
+        els.startBtn.classList.remove("stop");
+        els.startBtn.textContent = "🎙️ 장단 수사 시작";
+        els.testInput.classList.remove("visible");
+        els.timelineCaption.textContent = "첫 박수를 기다립니다.";
+        els.resultCard.classList.remove("visible");
+        resetRunData();
+      }
+    }
+
+    function toggleRun() {
+      if (["countin", "waiting", "recording", "calibrating"].includes(runState)) {
+        cleanupRun(true);
+      } else {
+        startRun();
+      }
+    }
+
+    function startPreview() {
+      if (!AudioContextClass) return;
+      stopPreview();
+
+      previewCtx = new AudioContextClass();
+      previewCtx.resume();
+      previewNextTime = previewCtx.currentTime + 0.06;
+      previewSubIndex = 0;
+      els.previewBtn.textContent = "■ 미리 듣기 중지";
+      els.previewInfo.textContent = "현재 설정을 반복 재생하고 있습니다.";
+
+      previewTimer = window.setInterval(() => {
+        const subDuration = getSubdivisionDuration();
+        while (previewNextTime < previewCtx.currentTime + SCHEDULE_AHEAD) {
+          const strong = previewSubIndex % 3 === 0;
+          if (selectedMode === "all" || strong) {
+            scheduleClick(previewCtx, previewNextTime, strong, getMetronomeVolume());
+          }
+          previewSubIndex += 1;
+          previewNextTime += subDuration;
+        }
+      }, SCHEDULER_INTERVAL_MS);
+    }
+
+    function stopPreview() {
+      if (previewTimer) {
+        clearInterval(previewTimer);
+        previewTimer = null;
+      }
+      if (previewCtx && previewCtx.state !== "closed") {
+        previewCtx.close().catch(() => {});
+      }
+      previewCtx = null;
+      els.previewBtn.textContent = "▶ 메트로놈 미리 듣기";
+      els.previewInfo.textContent = "설정한 박을 먼저 확인할 수 있습니다.";
+    }
+
+    function togglePreview() {
+      if (previewTimer) stopPreview();
+      else startPreview();
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(button => {
+      button.addEventListener("click", () => {
+        selectedMode = button.dataset.mode;
+        document.querySelectorAll(".mode-btn").forEach(btn => btn.classList.remove("active"));
+        button.classList.add("active");
+      });
+    });
+
+    els.tempo.addEventListener("input", () => {
+      els.tempoValue.textContent = els.tempo.value;
+      els.metricTempo.textContent = els.tempo.value;
+    });
+
+    els.volume.addEventListener("input", () => {
+      els.volumeValue.textContent = String(Math.round(Number(els.volume.value) * 100));
+    });
+
+    els.sensitivity.addEventListener("input", () => {
+      els.sensitivityValue.textContent = els.sensitivity.value;
+    });
+
+    els.previewBtn.addEventListener("click", togglePreview);
+    els.startBtn.addEventListener("click", toggleRun);
+    els.retryBtn.addEventListener("click", () => {
+      cleanupRun(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    els.testClapBtn.addEventListener("click", () => {
+      if (audioCtx && ["waiting", "recording"].includes(runState)) {
+        registerClap(audioCtx.currentTime, "manual", 1);
+      }
+    });
+
+    window.addEventListener("keydown", event => {
+      if (
+        event.code === "Space" &&
+        !event.repeat &&
+        audioCtx &&
+        ["waiting", "recording"].includes(runState)
+      ) {
+        event.preventDefault();
+        registerClap(audioCtx.currentTime, "manual", 1);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      stopPreview();
+      cleanupRun(false);
+    });
+
+    buildTimeline();
+    resetRunData();
+  </script>
+</body>
+</html>
